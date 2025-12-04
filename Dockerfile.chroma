@@ -1,0 +1,21 @@
+FROM python:3.11-slim
+
+WORKDIR /chroma
+
+# Sistem gereksinimleri
+RUN apt-get update && apt-get install -y curl build-essential
+
+# Pip güncelle
+RUN pip install --upgrade pip
+
+# NumPy 2.0 öncesi sürümü ZORLA (ChromaDB ile uyumlu olsun diye)
+RUN pip install "numpy<2.0.0"
+
+# ChromaDB ve Uvicorn kur
+RUN pip install chromadb==0.4.22 uvicorn fastapi
+
+# Portu aç
+EXPOSE 8000
+
+# Başlat
+CMD ["uvicorn", "chromadb.app:app", "--host", "0.0.0.0", "--port", "8000"]

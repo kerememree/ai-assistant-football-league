@@ -1,0 +1,15 @@
+# Git dosyaları
+.git
+.gitignore
+
+# Python sanal ortamı 
+venv/
+__pycache__/
+*.pyc
+
+# Frontend bağımlılıkları 
+frontend/node_modules
+frontend/.next
+
+# Veritabanı ve çevre değişkenleri
+chroma_db/

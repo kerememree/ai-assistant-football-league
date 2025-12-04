@@ -1,0 +1,66 @@
+services:
+  # 1. REDIS
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  # 2. CHROMADB SERVER
+  chromadb:
+    build:
+      context: .
+      dockerfile: Dockerfile.chroma  
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./chroma_data:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+      - CHROMA_SERVER_NO_INTERACTIVE_AUTH=True 
+
+  # 3. BACKEND
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./src:/app/src
+    depends_on:
+      - redis
+      - chromadb 
+    environment:
+      - PYTHONDONTWRITEBYTECODE=1
+
+  # 4. WORKER
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    command: celery -A src.worker.celery_app worker --loglevel=info --concurrency=1 -B
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+    env_file:
+      - .env
+    volumes:
+      - ./src:/app/src
+    depends_on:
+      - redis
+      - backend
+      - chromadb 
+
+  # 5. FRONTEND
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
